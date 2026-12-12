@@ -2,104 +2,171 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Living ASCII Portrait</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living ASCII Art</title>
   <style>
-    body {
+    * {
       margin: 0;
-      background-color: #000;
-      color: #fff;
-      font-family: monospace;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(circle at center, #111625 0%, #030408 100%);
+      color: #ffffff;
+      font-family: 'Courier New', monospace;
       display: flex;
-      align-items: center;
       justify-content: center;
-      height: 100vh;
+      align-items: center;
+      min-height: 100vh;
       overflow: hidden;
+      user-select: none;
     }
     canvas {
       display: block;
     }
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 10;
+    }
+    button {
+      background: rgba(0, 0, 0, 0.5);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.25s ease;
+    }
+    button:hover, button.active {
+      background: #fff;
+      color: #000;
+      font-weight: bold;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+    }
   </style>
 </head>
 <body>
+  <canvas id="canvas"></canvas>
 
-  <canvas id="asciiCanvas"></canvas>
+  <div class="controls">
+    <button class="active" onclick="setTheme('original', this)">Original</button>
+    <button onclick="setTheme('matrix', this)">Matrix</button>
+    <button onclick="setTheme('cyberpunk', this)">Neon</button>
+    <button onclick="setTheme('gold', this)">Gold</button>
+  </div>
 
   <script>
-    const canvas = document.getElementById('asciiCanvas');
+    const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-
-    const chars = " .:-=+*#%@";
+    const chars = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
     let particles = [];
-    let mouse = { x: -1000, y: -1000 };
-    let time = 0;
+    let currentTheme = 'original';
+    let mouse = { x: -1000, y: -1000, radius: 100 };
+
+    function setTheme(theme, btn) {
+      currentTheme = theme;
+      document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
 
     window.addEventListener('mousemove', (e) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     });
+
     window.addEventListener('touchmove', (e) => {
-      mouse.x = e.touches[0].clientX;
-      mouse.y = e.touches[0].clientY;
+      if (e.touches.length > 0) {
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+      }
     });
-    window.addEventListener('mouseleave', () => { mouse.x = -1000; mouse.y = -1000; });
-    window.addEventListener('touchend', () => { mouse.x = -1000; mouse.y = -1000; });
+
+    window.addEventListener('mouseout', () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    });
+
+    window.addEventListener('touchend', () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    });
 
     const img = new Image();
-    img.src = 'photo.jpg.jpeg';
-    img.onload = () => initAscii(img);
+    img.src = '1000278983.jpg.jpeg';
 
-    function initAscii(img) {
-      particles = [];
+    img.onload = () => {
+      init();
+      animate();
+    };
+
+    function init() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      particles = [];
 
-      const step = 7;
-      const cols = Math.floor(canvas.width / step);
-      const rows = Math.floor(canvas.height / step);
-
+      const step = 6;
       const imgAspect = img.width / img.height;
-      const canvasAspect = cols / rows;
+      const canvasAspect = canvas.width / canvas.height;
 
-      let drawCols, drawRows, offsetX, offsetY;
-
-      if (imgAspect > canvasAspect) {
-        drawCols = cols;
-        drawRows = Math.floor(cols / imgAspect);
+      let drawWidth, drawHeight;
+      if (canvasAspect > imgAspect) {
+        drawHeight = canvas.height * 0.82;
+        drawWidth = drawHeight * imgAspect;
       } else {
-        drawRows = rows;
-        drawCols = Math.floor(rows * imgAspect);
+        drawWidth = canvas.width * 0.88;
+        drawHeight = drawWidth / imgAspect;
       }
 
-      offsetX = Math.floor((cols - drawCols) / 2);
-      offsetY = Math.floor((rows - drawRows) / 2);
+      const offsetX = (canvas.width - drawWidth) / 2;
+      const offsetY = (canvas.height - drawHeight) / 2 - 15;
 
-      const tempCanvas = document.createElement('canvas');
-      const tempCtx = tempCanvas.getContext('2d');
-      tempCanvas.width = drawCols;
-      tempCanvas.height = drawRows;
-      tempCtx.drawImage(img, 0, 0, drawCols, drawRows);
+      const offCanvas = document.createElement('canvas');
+      const offCtx = offCanvas.getContext('2d');
+      const cols = Math.floor(drawWidth / step);
+      const rows = Math.floor(drawHeight / step);
+      offCanvas.width = cols;
+      offCanvas.height = rows;
 
-      const imageData = tempCtx.getImageData(0, 0, drawCols, drawRows).data;
+      offCtx.drawImage(img, 0, 0, cols, rows);
+      const imgData = offCtx.getImageData(0, 0, cols, rows).data;
 
-      for (let y = 0; y < drawRows; y++) {
-        for (let x = 0; x < drawCols; x++) {
-          const index = (y * drawCols + x) * 4;
-          const r = imageData[index];
-          const g = imageData[index + 1];
-          const b = imageData[index + 2];
-          const a = imageData[index + 3];
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const index = (y * cols + x) * 4;
+          const r = imgData[index];
+          const g = imgData[index + 1];
+          const b = imgData[index + 2];
+          const a = imgData[index + 3];
 
           if (a > 128) {
-            const brightness = (r + g + b) / 3;
-            if (brightness > 20) {
-              const charIndex = Math.floor((brightness / 255) * (chars.length - 1));
+            const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            const charIndex = Math.floor(brightness * (chars.length - 1));
+            const char = chars[charIndex];
+
+            if (char !== ' ') {
+              const px = offsetX + x * step;
+              const py = offsetY + y * step;
               particles.push({
-                baseX: (x + offsetX) * step,
-                baseY: (y + offsetY) * step,
-                x: (x + offsetX) * step,
-                y: (y + offsetY) * step,
-                char: chars[charIndex],
-                color: rgb(${r}, ${g}, ${b})
+                x: px + (Math.random() - 0.5) * 400,
+                y: py + (Math.random() - 0.5) * 400,
+                baseX: px,
+                baseY: py,
+                char: char,
+                brightness: brightness,
+                origColor: rgb(${r},${g},${b}),
+                vx: 0,
+                vy: 0
               });
             }
           }
@@ -107,34 +174,51 @@
       }
     }
 
-    function animate() {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    function getColor(p) {
+      if (currentTheme === 'matrix') {
+        const g = Math.floor(100 + p.brightness * 155);
+        return rgb(0, ${g}, 65);
+      }
+      if (currentTheme === 'cyberpunk') {
+        return p.brightness > 0.5 ? '#00f3ff' : '#ff007f';
+      }
+      if (currentTheme === 'gold') {
+        const r = Math.floor(180 + p.brightness * 75);
+        const g = Math.floor(130 + p.brightness * 85);
+        return rgb(${r}, ${g}, 30);
+      }
+      return p.origColor;
+    }
 
-      ctx.font = 'bold 8px monospace';
-      time += 0.05;
+    function animate() {
+      ctx.fillStyle = 'rgba(5, 7, 13, 0.35)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = 'bold 7px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        const waveX = Math.sin(time + p.baseY * 0.03) * 1.5;
-        const waveY = Math.cos(time + p.baseX * 0.03) * 1.5;
-
-        const dx = mouse.x - p.baseX;
-        const dy = mouse.y - p.baseY;
+        const dx = mouse.x - p.x;
+        const dy = mouse.y - p.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const maxDist = 80;
 
-        let pushX = 0, pushY = 0;
-        if (dist < maxDist) {
-          const force = (maxDist - dist) / maxDist;
-          pushX = -(dx / dist) * force * 25;
-          pushY = -(dy / dist) * force * 25;
+        if (dist < mouse.radius) {
+          const force = (mouse.radius - dist) / mouse.radius;
+          const angle = Math.atan2(dy, dx);
+          p.vx -= Math.cos(angle) * force * 6;
+          p.vy -= Math.sin(angle) * force * 6;
         }
 
-        p.x = p.baseX + waveX + pushX;
-        p.y = p.baseY + waveY + pushY;
+        p.vx += (p.baseX - p.x) * 0.07;
+        p.vy += (p.baseY - p.y) * 0.07;
+        p.vx *= 0.84;
+        p.vy *= 0.84;
 
-        ctx.fillStyle = p.color;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        ctx.fillStyle = getColor(p);
         ctx.fillText(p.char, p.x, p.y);
       }
 
@@ -142,10 +226,8 @@
     }
 
     window.addEventListener('resize', () => {
-      if (img.complete) initAscii(img);
+      if (img.complete) init();
     });
-
-    animate();
   </script>
 </body>
 </html>
