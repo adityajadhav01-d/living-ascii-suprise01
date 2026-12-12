@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -164,7 +164,7 @@
                 baseY: py,
                 char: char,
                 brightness: brightness,
-                origColor: rgb(${r},${g},${b}),
+                origColor: 'rgb(' + r + ',' + g + ',' + b + ')',
                 vx: 0,
                 vy: 0
               });
@@ -177,7 +177,7 @@
     function getColor(p) {
       if (currentTheme === 'matrix') {
         const g = Math.floor(100 + p.brightness * 155);
-        return rgb(0, ${g}, 65);
+        return 'rgb(0, ' + g + ', 65)';
       }
       if (currentTheme === 'cyberpunk') {
         return p.brightness > 0.5 ? '#00f3ff' : '#ff007f';
@@ -185,7 +185,7 @@
       if (currentTheme === 'gold') {
         const r = Math.floor(180 + p.brightness * 75);
         const g = Math.floor(130 + p.brightness * 85);
-        return rgb(${r}, ${g}, 30);
+        return 'rgb(' + r + ', ' + g + ', 30)';
       }
       return p.origColor;
     }
